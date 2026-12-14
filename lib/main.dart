@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:noemt_m3e/noemt_m3e.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:workmanager/workmanager.dart';
@@ -14,11 +15,23 @@ import 'l10n/messages.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Workmanager().initialize(background);
+  // Photo API keys are scoped to this server and never sent to account services.
+  final theme = AccountThemeController(
+    headers: () => null,
+    fallbackSeed: const Color(0xff195e50),
+  );
+  await theme.start();
   runApp(
-    MaterialApp(
-      title: 'noTV Photos',
-      theme: ThemeData(colorSchemeSeed: const Color(0xff195e50)),
-      home: const Home(),
+    AccountThemeBuilder(
+      controller: theme,
+      builder: (context, light, dark, mode) => MaterialApp(
+        title: 'noTV Photos',
+        theme: light,
+        darkTheme: dark,
+        themeMode: mode,
+        builder: M3eScale.wrap,
+        home: const Home(),
+      ),
     ),
   );
 }
@@ -179,6 +192,10 @@ class _Home extends State<Home> {
     final client = api;
     return Scaffold(
       appBar: AppBar(
+        leading: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Image.asset('assets/brand/app_icon.png'),
+        ),
         title: const Text('noTV Photos'),
         actions: client == null
             ? null
@@ -208,10 +225,29 @@ class _Home extends State<Home> {
                       if (busy) const LinearProgressIndicator(),
                       if (message != null) Text(t(message!)),
                       if (client == null) ...[
+                        const SizedBox(height: 32),
+                        const Center(
+                          child: M3eShapeAvatar(
+                            size: 100,
+                            child: Icon(
+                              Icons.add_photo_alternate_outlined,
+                              size: 46,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Text(
+                          t('welcome'),
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(t('instructions')),
+                        const SizedBox(height: 24),
                         TextField(
                           controller: server,
                           decoration: InputDecoration(labelText: t('server')),
                         ),
+                        const SizedBox(height: 14),
                         TextField(
                           controller: keyText,
                           autocorrect: false,
@@ -225,36 +261,80 @@ class _Home extends State<Home> {
                           child: Text(t('login')),
                         ),
                       ] else ...[
-                        Text(
-                          !connected
-                              ? t('paused')
-                              : pending > 0
-                              ? '${t("queued")} · $pending'
-                              : t('ready'),
-                          style: Theme.of(context).textTheme.titleLarge,
+                        Card.filled(
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          child: Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: Row(
+                              children: [
+                                M3eShapeAvatar(
+                                  size: 52,
+                                  child: Icon(
+                                    !connected
+                                        ? Icons.cloud_off
+                                        : pending > 0
+                                        ? Icons.cloud_upload_outlined
+                                        : Icons.cloud_done_outlined,
+                                  ),
+                                ),
+                                const SizedBox(width: 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        !connected
+                                            ? t('paused')
+                                            : pending > 0
+                                            ? '${t("queued")} · $pending'
+                                            : t('ready'),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge,
+                                      ),
+                                      Text('${t("files")} · $total'),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        if (entries.isEmpty) Text(t('empty')),
-                        SwitchListTile(
-                          title: Text(t('wifi')),
-                          value: wifi,
-                          onChanged: busy
-                              ? null
-                              : (v) => run(() async {
-                                  wifi = v;
-                                  await schedule();
-                                }),
+                        const SizedBox(height: 12),
+                        if (entries.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Text(t('empty')),
+                          ),
+                        M3eListGroup(
+                          margin: EdgeInsets.zero,
+                          children: [
+                            SwitchListTile(
+                              title: Text(t('wifi')),
+                              value: wifi,
+                              onChanged: busy
+                                  ? null
+                                  : (v) => run(() async {
+                                      wifi = v;
+                                      await schedule();
+                                    }),
+                            ),
+                            SwitchListTile(
+                              title: Text(t('background')),
+                              value: auto,
+                              onChanged: busy
+                                  ? null
+                                  : (v) => run(() async {
+                                      auto = v;
+                                      await schedule();
+                                    }),
+                            ),
+                          ],
                         ),
-                        SwitchListTile(
-                          title: Text(t('background')),
-                          value: auto,
-                          onChanged: busy
-                              ? null
-                              : (v) => run(() async {
-                                  auto = v;
-                                  await schedule();
-                                }),
-                        ),
+                        const SizedBox(height: 16),
                         Wrap(
+                          runSpacing: 8,
                           spacing: 8,
                           children: [
                             OutlinedButton(

@@ -1,4 +1,6 @@
 const en = {
+  'welcome': 'Back up your library',
+  'instructions': 'Open Mobile access in the Photos dashboard and generate an API key for this device.',
   'server': 'Server address',
   'key': 'API key',
   'login': 'Connect',
@@ -26,6 +28,8 @@ const en = {
   'loading': 'Loading…',
 };
 const de = {
+  'welcome': 'Mediathek sichern',
+  'instructions': 'Öffne in Photos den Bereich „Mobiler Zugriff“ und erstelle einen API-Schlüssel für dieses Gerät.',
   'server': 'Serveradresse',
   'key': 'API-Schlüssel',
   'login': 'Verbinden',
