@@ -52,7 +52,7 @@ class _Home extends State<Home> {
   final List<dynamic> entries = [];
   int total = 0, pending = 0, checked = 0;
   bool connected = false;
-  String t(String id) => (language == 'de' ? de : en)[id]!;
+  String t(String id) => (language == 'ru' ? ru : language == 'de' ? de : en)[id]!;
   @override
   void initState() {
     super.initState();
