@@ -1,0 +1,11 @@
+id: mobile-photos
+name: noTV Photos Mobile
+kind: client
+version: 0.1.0
+repo: https://git.noemt.dev/noemt/mobile-photos.git
+description: Photo and video backups for phones and tablets.
+requires: [sso, photos, design]
+optional: []
+runtime:
+  type: flutter
+provides: {}
